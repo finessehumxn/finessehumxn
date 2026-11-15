@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Work — L.Finesse Humxn, Software Engineer</title>
-<meta name="description" content="Software engineer who builds AI systems: LangGraph agents, retrieval pipelines, full-stack products in production. Three case studies and rates.">
+<meta name="description" content="Software engineer who builds AI systems: LangGraph agents, retrieval pipelines, full-stack products in production. Four case studies and rates.">
 <meta property="og:title" content="Work — L.Finesse Humxn, Software Engineer">
 <meta property="og:description" content="Four case studies in production software and AI systems, plus rates for audits, builds and fractional engineering.">
 <link rel="canonical" href="https://finessehumxn.com/work">
@@ -96,6 +96,20 @@ footer{padding:2rem 2.5rem;border-top:1px solid var(--border);display:flex;align
 
   <article class="case">
     <div class="case-num">01</div>
+    <h3>A pipeline that survives losing a worker</h3>
+    <div class="case-meta">convoflow &#183; multi-tenant conversation ingestion &#183; Python, Postgres, Railway, Terraform &#183; <a href="https://api-production-0f7cc354.up.railway.app">live demo</a> &#183; <a href="https://github.com/finessehumxn/convoflow">code</a></div>
+    <h4>The problem</h4>
+    <p class="quote">When conversations arrive from voice, chat, email and SMS at once, a crash cannot lose one or file it twice.</p>
+    <h4>What I built</h4>
+    <p>Workers claim batches with <strong>FOR UPDATE SKIP LOCKED</strong> and write results in the same transaction, so a crash returns the batch to the queue. Content-hash keys make replays safe, Row Level Security keeps customers apart, and per-customer limits stop one customer slowing the others. An hourly scanner stores the exact evidence behind each finding.</p>
+    <h4>What I rejected</h4>
+    <p><strong>A separate message broker on day one.</strong> Keeping the queue in Postgres lets the claim and the write share one transaction, which removes a whole class of partial failure at this volume.</p>
+    <h4>What happened</h4>
+    <p>In a load test on one machine, it took <strong>1M simulated items in about 20 seconds</strong> with a worker killed mid-run, and every item was accounted for. A 24-hour run then pushed <strong>1,295,999 items through 20 customers with 3 workers killed</strong>: none lost, every planted violation found, 0.2 seconds at the 99th percentile. That run first reported a customer over its daily limit. The limit had held across the two days the run crossed midnight, but tracing it exposed a real bug: workers took the date from their own clocks, so machines in different time zones could disagree. The date now comes from the database, with a test that fails on the old code. When one customer flooded the queue with 300,000 items, a quiet customer waited 4.65 seconds at the 95th percentile. After I added fair claiming per customer, that fell to 0.05 seconds, at the cost of about 15% peak throughput. If the database rejects a batch, each row retries alone with backoff, so one bad row cannot block the others, and rejected items keep their full payload so they can be fixed and replayed once. Over HTTPS against the live deployment it took <strong>1,000,000 events with 4 workers and 0 failed requests</strong>, after a first run exposed 116 proxy errors from a listen backlog of 5. Card numbers and SSNs are masked before anything is stored, provider webhooks are signature-checked, and customers get their findings through a paged API and signed alerts. It runs live with a page where you can send a message and watch it get flagged. Deploys hold the old version until the new one passes a health check: during a live redeploy, 207 of 207 requests got a 200. This is a test system, not customer traffic.</p>
+  </article>
+
+  <article class="case">
+    <div class="case-num">02</div>
     <h3>A safety check that runs before the model speaks</h3>
     <div class="case-meta">HumxnMed &#183; patient health-briefing assistant &#183; LangGraph, FastAPI, Claude, Railway, Capacitor</div>
     <h4>The problem</h4>
@@ -109,7 +123,7 @@ footer{padding:2rem 2.5rem;border-top:1px solid var(--border);display:flex;align
   </article>
 
   <article class="case">
-    <div class="case-num">02</div>
+    <div class="case-num">03</div>
     <h3>A score you can argue with, not a confident number</h3>
     <div class="case-meta">MCGrantz &#183; grant winnability engine &#183; FastAPI, Postgres, Claude, Railway &#183; <a href="https://grants.millennialscreatives.com">live</a></div>
     <h4>The problem</h4>
@@ -123,7 +137,7 @@ footer{padding:2rem 2.5rem;border-top:1px solid var(--border);display:flex;align
   </article>
 
   <article class="case">
-    <div class="case-num">03</div>
+    <div class="case-num">04</div>
     <h3>Privacy as an architectural fact, not a policy</h3>
     <div class="case-meta">MCStanding &#183; data-broker compliance across 11 regimes &#183; Vite, React, node --test &#183; <a href="https://mcstanding.millennialscreatives.com">live</a></div>
     <h4>The problem</h4>
@@ -134,19 +148,8 @@ footer{padding:2rem 2.5rem;border-top:1px solid var(--border);display:flex;align
     <p><strong>A conventional SaaS backend.</strong> It would bring scale and sync, and it would create a second copy of the customer&#8217;s liability and a breach target. <strong>Filling gaps with plausible numbers.</strong> Where a figure could not be verified to a primary source, the product says so. In a tool whose value is that its numbers are checkable, one invented figure discredits all the honest ones.</p>
     <h4>What happened</h4>
     <p>It is live and covers 11 regimes, from US state registries to GDPR, UK GDPR, LGPD, PIPEDA and Qu&#233;bec Law 25. <strong>304 tests across 55 suites</strong> pass, with the engine tested independently of the profiles so a new regime cannot silently change an old one. Tests check the rules as encoded. Whether the encoded rules still match current law is a research job, and the citations exist so a person can audit it.</p>
-  <article class="case">
-    <div class="case-num">04</div>
-    <h3>A pipeline that survives losing a worker</h3>
-    <div class="case-meta">convoflow &#183; multi-tenant conversation ingestion &#183; Python, Postgres, Railway, Terraform &#183; <a href="https://api-production-0f7cc354.up.railway.app">live demo</a> &#183; <a href="https://github.com/finessehumxn/convoflow">code</a></div>
-    <h4>The problem</h4>
-    <p class="quote">When conversations arrive from voice, chat, email and SMS at once, a crash cannot lose one or file it twice.</p>
-    <h4>What I built</h4>
-    <p>Workers claim batches with <strong>FOR UPDATE SKIP LOCKED</strong> and write results in the same transaction, so a crash returns the batch to the queue. Content-hash keys make replays safe, Row Level Security keeps customers apart, and per-customer limits stop one customer slowing the others. An hourly scanner stores the exact evidence behind each finding.</p>
-    <h4>What I rejected</h4>
-    <p><strong>A separate message broker on day one.</strong> Keeping the queue in Postgres lets the claim and the write share one transaction, which removes a whole class of partial failure at this volume.</p>
-    <h4>What happened</h4>
-    <p>In a load test on one machine, it took <strong>1M simulated items in about 20 seconds</strong> with a worker killed mid-run, and every item was accounted for. A 24-hour run then pushed <strong>1,295,999 items through 20 customers with 3 workers killed</strong>: none lost, every planted violation found, 0.2 seconds at the 99th percentile. That run first reported a customer over its daily limit. The limit had held across the two days the run crossed midnight, but tracing it exposed a real bug: workers took the date from their own clocks, so machines in different time zones could disagree. The date now comes from the database, with a test that fails on the old code. When one customer flooded the queue with 300,000 items, a quiet customer waited 4.65 seconds at the 95th percentile. After I added fair claiming per customer, that fell to 0.05 seconds, at the cost of about 15% peak throughput. If the database rejects a batch, each row retries alone with backoff, so one bad row cannot block the others, and rejected items keep their full payload so they can be fixed and replayed once. Over HTTPS against the live deployment it took <strong>1,000,000 events with 4 workers and 0 failed requests</strong>, after a first run exposed 116 proxy errors from a listen backlog of 5. Card numbers and SSNs are masked before anything is stored, provider webhooks are signature-checked, and customers get their findings through a paged API and signed alerts. It runs live with a page where you can send a message and watch it get flagged. This is a test system, not customer traffic.</p>
   </article>
+
 </section>
 
 <section class="section" id="open-source">
